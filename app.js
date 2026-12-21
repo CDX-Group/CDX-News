@@ -40,6 +40,29 @@ function detectCategory(title, desc) {
   return "local";
 }
 
+function renderImageFrame(src, alt, isTop = false) {
+  const cls = isTop ? "top-story-img" : "";
+  const fallback = isTop
+    ? "https://placehold.co/900x420/0f1a2d/22d3ee?text=CDX+NEWS"
+    : "https://placehold.co/600x340/0f1a2d/22d3ee?text=CDX+NEWS";
+
+  return `
+    <div class="img-frame">
+      <img
+        class="${cls}"
+        src="${escapeAttr(src)}"
+        alt="${escapeAttr(alt)}"
+        loading="lazy"
+        onerror="this.src='${fallback}'"
+      />
+      <div class="cdx-img-mark">
+        <img src="logo.png" alt="CDX" onerror="this.style.display='none'" />
+        <span>CDX NEWS</span>
+      </div>
+    </div>
+  `;
+}
+
 async function loadNews() {
   const status = document.getElementById("status");
   status.style.display = "block";
@@ -108,12 +131,7 @@ function renderNews() {
       <p class="top-story-desc">${escapeHtml(lead.description || "")}</p>
       <small style="color:#f59e0b;">CDX News | ${escapeHtml(lead.date || "")}</small>
     </div>
-    <img
-      class="top-story-img"
-      src="${escapeAttr(lead.image)}"
-      alt="${escapeAttr(lead.title)}"
-      onerror="this.src='https://placehold.co/900x420/0f1a2d/22d3ee?text=CDX+NEWS'"
-    />
+    ${renderImageFrame(lead.image, lead.title || "", true)}
   `;
 
   // Sidebar highlights
@@ -126,12 +144,7 @@ function renderNews() {
   // Grid cards
   grid.innerHTML = filtered.slice(1).map(item => `
     <article class="card">
-      <img
-        src="${escapeAttr(item.image)}"
-        alt="${escapeAttr(item.title)}"
-        loading="lazy"
-        onerror="this.src='https://placehold.co/600x340/0f1a2d/22d3ee?text=CDX+NEWS'"
-      />
+      ${renderImageFrame(item.image, item.title || "", false)}
       <div class="card-body">
         <div class="card-meta">
           <span>CDX News</span>
