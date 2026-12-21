@@ -1,5 +1,7 @@
 const API_URL = "https://cdx-news-api.chamoddeshan52.workers.dev";
 let currentLang = "si";
+let currentCat = "all";
+let allArticles = [];
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -9,75 +11,137 @@ function switchLang(lang) {
   document.getElementById("btn-en").classList.toggle("active", lang === "en");
 
   if (lang === "si") {
-    document.getElementById("page-title").textContent = "ශ්‍රී ලංකාවේ නවතම පුවත්";
-    document.getElementById("page-subtitle").textContent = "විශ්වාසදායක, වේගවත් පුවත් සේවය — CDX News";
+    document.getElementById("top-story-label").textContent = "ප්‍රධාන පුවත";
+    document.getElementById("latest-label").textContent = "නවතම පුවත්";
+    document.getElementById("side-title").textContent = "CDX විශේෂ පුවත්";
+    document.getElementById("promo-desc").textContent = "Digital, Media & Ventures එකම වහලක් යට.";
   } else {
-    document.getElementById("page-title").textContent = "Latest News from Sri Lanka";
-    document.getElementById("page-subtitle").textContent = "Fast & Reliable News Network — CDX News";
+    document.getElementById("top-story-label").textContent = "Top Story";
+    document.getElementById("latest-label").textContent = "Latest Updates";
+    document.getElementById("side-title").textContent = "CDX Highlights";
+    document.getElementById("promo-desc").textContent = "Digital, Media & Ventures under one roof.";
   }
 
   loadNews();
 }
 
-async function loadNews() {
-  const grid = document.getElementById("news-grid");
-  const status = document.getElementById("status");
+function filterCat(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderNews();
+}
 
-  grid.innerHTML = "";
+function detectCategory(title, desc) {
+  const t = `${title} ${desc}`.toLowerCase();
+  if (/(cricket|ipl|match|sports|ක්‍රිකට්|තරග|ක්‍රීඩා)/.test(t)) return "sports";
+  if (/(economy|market|rupee|tax|bank|ආර්ථික|බදු|රුපියල්|ව්‍යාපාර)/.test(t)) return "business";
+  if (/(world|global|china|india|us|un|ලෝක|ජාත්‍යන්තර)/.test(t)) return "world";
+  return "local";
+}
+
+async function loadNews() {
+  const status = document.getElementById("status");
   status.style.display = "block";
   status.textContent = currentLang === "si" ? "පුවත් පූරණය වෙමින් පවතී..." : "Loading latest news...";
 
+  let articles = [];
   try {
-    let news = [];
-
-    try {
-      const res = await fetch(`${API_URL}?lang=${currentLang}`);
-      if (res.ok) {
-        const data = await res.json();
-        news = Array.isArray(data) ? data : (data.articles || []);
-      }
-    } catch {
-      // fallback below
+    const res = await fetch(`${API_URL}?lang=${currentLang}`);
+    if (res.ok) {
+      const data = await res.json();
+      articles = Array.isArray(data) ? data : (data.articles || []);
     }
+  } catch {}
 
-    if (news.length === 0) {
+  if (articles.length === 0) {
+    try {
       const localRes = await fetch(`./news-${currentLang}.json?t=${Date.now()}`);
       if (localRes.ok) {
         const localData = await localRes.json();
-        news = localData.articles || [];
+        articles = localData.articles || [];
       }
-    }
-
-    if (news.length === 0) {
-      status.textContent = currentLang === "si" ? "දැනට පුවත් ලබාගත නොහැක." : "No news available right now.";
-      return;
-    }
-
-    status.style.display = "none";
-
-    grid.innerHTML = news.map(item => `
-      <article class="card">
-        <img
-          src="${escapeAttr(item.image)}"
-          alt="${escapeAttr(item.title)}"
-          loading="lazy"
-          onerror="this.src='https://placehold.co/600x340/0f172a/22d3ee?text=CDX+NEWS'"
-        />
-        <div class="card-body">
-          <div class="card-meta">
-            <span class="badge">CDX News</span>
-            <span class="date">${escapeHtml(item.date || "")}</span>
-          </div>
-          <h2 class="card-title">${escapeHtml(item.title || "")}</h2>
-          <p class="card-desc">${escapeHtml(item.description || "")}</p>
-        </div>
-      </article>
-    `).join("");
-  } catch (err) {
-    status.textContent = currentLang === "si"
-      ? `පුවත් ලබාගැනීමේදී දෝෂයක් ඇතිවිය (${err.message}).`
-      : `Failed to load news (${err.message}).`;
+    } catch {}
   }
+
+  allArticles = articles.map(a => ({
+    ...a,
+    category: a.category || detectCategory(a.title || "", a.description || "")
+  }));
+
+  renderNews();
+}
+
+function renderNews() {
+  const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
+  const status = document.getElementById("status");
+  const topBox = document.getElementById("top-story");
+  const grid = document.getElementById("news-grid");
+  const sideList = document.getElementById("side-list");
+
+  const filtered = allArticles.filter(item => {
+    const matchCat = currentCat === "all" || item.category === currentCat;
+    const matchQ = !q || `${item.title} ${item.description}`.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  if (filtered.length === 0) {
+    topBox.innerHTML = "";
+    grid.innerHTML = "";
+    sideList.innerHTML = "";
+    status.style.display = "block";
+    status.textContent = currentLang === "si" ? "පුවත් හමු නොවීය." : "No matching news found.";
+    return;
+  }
+
+  status.style.display = "none";
+
+  // Ticker update
+  document.getElementById("ticker-text").textContent =
+    filtered.slice(0, 4).map(x => x.title).join("  •  ");
+
+  // Top Story
+  const lead = filtered[0];
+  topBox.innerHTML = `
+    <div class="top-story-body">
+      <h1 class="top-story-title">${escapeHtml(lead.title || "")}</h1>
+      <p class="top-story-desc">${escapeHtml(lead.description || "")}</p>
+      <small style="color:#f59e0b;">CDX News | ${escapeHtml(lead.date || "")}</small>
+    </div>
+    <img
+      class="top-story-img"
+      src="${escapeAttr(lead.image)}"
+      alt="${escapeAttr(lead.title)}"
+      onerror="this.src='https://placehold.co/900x420/0f1a2d/22d3ee?text=CDX+NEWS'"
+    />
+  `;
+
+  // Sidebar highlights
+  sideList.innerHTML = filtered.slice(1, 8).map(item => `
+    <div class="side-item">
+      <span class="side-dot">●</span>${escapeHtml(item.title || "")}
+    </div>
+  `).join("");
+
+  // Grid cards
+  grid.innerHTML = filtered.slice(1).map(item => `
+    <article class="card">
+      <img
+        src="${escapeAttr(item.image)}"
+        alt="${escapeAttr(item.title)}"
+        loading="lazy"
+        onerror="this.src='https://placehold.co/600x340/0f1a2d/22d3ee?text=CDX+NEWS'"
+      />
+      <div class="card-body">
+        <div class="card-meta">
+          <span>CDX News</span>
+          <span style="color:#94a3b8;">${escapeHtml(item.date || "")}</span>
+        </div>
+        <h2 class="card-title">${escapeHtml(item.title || "")}</h2>
+        <p class="card-desc">${escapeHtml(item.description || "")}</p>
+      </div>
+    </article>
+  `).join("");
 }
 
 function escapeHtml(text) {
