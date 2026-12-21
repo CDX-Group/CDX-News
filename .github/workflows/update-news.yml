@@ -29,101 +29,16 @@ jobs:
       - name: Scrape Hiru News
         run: node scripts/fetch-news.mjs
 
-      - name: Setup Python & Clean Images
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Clean or Brand News Images
+        env:
+          WATERMARK_API_URL: ${{ secrets.WATERMARK_API_URL }}
+          WATERMARK_API_KEY: ${{ secrets.WATERMARK_API_KEY }}
+        run: node scripts/clean-images.mjs
 
-      - name: Crop Watermark & Stamp CDX Badge
-        run: |
-          pip install pillow
-          python3 - <<'EOF'
-          import json
-          import os
-          import urllib.request
-          from PIL import Image, ImageDraw, ImageFont
-
-          os.makedirs("assets/news", exist_ok=True)
-
-          logo_path = "logo.png" if os.path.exists("logo.png") else None
-          logo_img = None
-          if logo_path:
-              try:
-                  logo_img = Image.open(logo_path).convert("RGBA").resize((28, 28))
-              except Exception:
-                  logo_img = None
-
-          for lang in ["si", "en"]:
-              json_path = f"news-{lang}.json"
-              if not os.path.exists(json_path):
-                  continue
-
-              with open(json_path, "r", encoding="utf-8") as f:
-                  data = json.load(f)
-
-              articles = data.get("articles", [])
-              for idx, item in enumerate(articles):
-                  url = item.get("image", "")
-                  if not url.startswith("http") or "placehold.co" in url:
-                      continue
-
-                  raw_file = f"/tmp/raw_{lang}_{idx}.img"
-                  out_rel = f"assets/news/{lang}_{idx}.jpg"
-
-                  try:
-                      req = urllib.request.Request(
-                          url,
-                          headers={
-                              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                              "Referer": "https://hirunews.lk/"
-                          }
-                      )
-                      with urllib.request.urlopen(req, timeout=15) as resp:
-                          raw_bytes = resp.read()
-
-                      with open(raw_file, "wb") as rf:
-                          rf.write(raw_bytes)
-
-                      with Image.open(raw_file) as im:
-                          rgb = im.convert("RGB")
-                          w, h = rgb.size
-
-                          # Bottom-right logo crop (zoom/crop slightly to trim edge marks)
-                          crop_box = (
-                              int(w * 0.02),
-                              int(h * 0.02),
-                              int(w * 0.90),
-                              int(h * 0.90)
-                          )
-                          cropped = rgb.crop(crop_box).resize((900, 420), Image.Resampling.LANCZOS)
-
-                          draw = ImageDraw.Draw(cropped)
-                          # Bottom-right CDX NEWS badge
-                          badge_box = [722, 368, 886, 408]
-                          draw.rounded_rectangle(badge_box, radius=6, fill=(7, 13, 24), outline=(245, 158, 11), width=2)
-
-                          if logo_img:
-                              cropped.paste(logo_img, (730, 374), logo_img)
-                              text_x = 766
-                          else:
-                              text_x = 740
-
-                          font = ImageFont.load_default()
-                          draw.text((text_x, 382), "CDX NEWS", fill=(245, 158, 11), font=font)
-
-                          cropped.save(out_rel, format="JPEG", quality=86, optimize=True)
-                          item["image"] = f"./{out_rel}"
-                  except Exception as e:
-                      print(f"Skip image {lang}[{idx}]: {e}")
-
-              with open(json_path, "w", encoding="utf-8") as f:
-                  json.dump(data, f, ensure_ascii=False, indent=2)
-          EOF
-
-      - name: Commit & Push updated JSON and Clean Images
+      - name: Commit & Push updated JSON and Assets
         run: |
           git config user.name "cdx-news-bot"
           git config user.email "bot@cdx-news.local"
           git add news-si.json news-en.json assets/news
-          git diff --staged --quiet || git commit -m "chore: update CDX News feeds and clean images"
+          git diff --staged --quiet || git commit -m "chore: update CDX News feeds and clean assets"
           git push
