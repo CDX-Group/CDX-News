@@ -87,10 +87,15 @@ async function loadNews() {
     } catch {}
   }
 
-  allArticles = articles.map(a => ({
-    ...a,
-    category: a.category || detectCategory(a.title || "", a.description || "")
-  }));
+  allArticles = articles.map(a => {
+    const text = a.caption || a.description || "";
+    return {
+      ...a,
+      caption: text,
+      description: text,
+      category: a.category || detectCategory(a.title || "", text)
+    };
+  });
 
   renderNews();
 }
@@ -103,8 +108,9 @@ function renderNews() {
   const sideList = document.getElementById("side-list");
 
   const filtered = allArticles.filter(item => {
+    const caption = item.caption || item.description || "";
     const matchCat = currentCat === "all" || item.category === currentCat;
-    const matchQ = !q || `${item.title} ${item.description}`.toLowerCase().includes(q);
+    const matchQ = !q || `${item.title} ${caption}`.toLowerCase().includes(q);
     return matchCat && matchQ;
   });
 
@@ -119,42 +125,42 @@ function renderNews() {
 
   status.style.display = "none";
 
-  // Ticker update
   document.getElementById("ticker-text").textContent =
     filtered.slice(0, 4).map(x => x.title).join("  •  ");
 
-  // Top Story
   const lead = filtered[0];
+  const leadCaption = lead.caption || lead.description || "";
   topBox.innerHTML = `
     <div class="top-story-body">
       <h1 class="top-story-title">${escapeHtml(lead.title || "")}</h1>
-      <p class="top-story-desc">${escapeHtml(lead.description || "")}</p>
+      <p class="top-story-desc">${escapeHtml(leadCaption)}</p>
       <small style="color:#f59e0b;">CDX News | ${escapeHtml(lead.date || "")}</small>
     </div>
     ${renderImageFrame(lead.image, lead.title || "", true)}
   `;
 
-  // Sidebar highlights
   sideList.innerHTML = filtered.slice(1, 8).map(item => `
     <div class="side-item">
       <span class="side-dot">●</span>${escapeHtml(item.title || "")}
     </div>
   `).join("");
 
-  // Grid cards
-  grid.innerHTML = filtered.slice(1).map(item => `
-    <article class="card">
-      ${renderImageFrame(item.image, item.title || "", false)}
-      <div class="card-body">
-        <div class="card-meta">
-          <span>CDX News</span>
-          <span style="color:#94a3b8;">${escapeHtml(item.date || "")}</span>
+  grid.innerHTML = filtered.slice(1).map(item => {
+    const caption = item.caption || item.description || "";
+    return `
+      <article class="card">
+        ${renderImageFrame(item.image, item.title || "", false)}
+        <div class="card-body">
+          <div class="card-meta">
+            <span>CDX News</span>
+            <span style="color:#94a3b8;">${escapeHtml(item.date || "")}</span>
+          </div>
+          <h2 class="card-title">${escapeHtml(item.title || "")}</h2>
+          <p class="card-desc">${escapeHtml(caption)}</p>
         </div>
-        <h2 class="card-title">${escapeHtml(item.title || "")}</h2>
-        <p class="card-desc">${escapeHtml(item.description || "")}</p>
-      </div>
-    </article>
-  `).join("");
+      </article>
+    `;
+  }).join("");
 }
 
 function escapeHtml(text) {
