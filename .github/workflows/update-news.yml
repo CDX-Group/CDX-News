@@ -1,4 +1,4 @@
-name: Update CDX News JSON
+name: Scrape Hiru News to CDX JSON
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  fetch-news:
+  scrape-news:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -20,7 +20,13 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Fetch Sri Lanka News
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+
+      - name: Scrape Hiru News
         run: node scripts/fetch-news.mjs
 
       - name: Commit & Push updated JSON
@@ -28,5 +34,5 @@ jobs:
           git config user.name "cdx-news-bot"
           git config user.email "bot@cdx-news.local"
           git add news-si.json news-en.json
-          git diff --staged --quiet || git commit -m "chore: update CDX News feeds"
+          git diff --staged --quiet || git commit -m "chore: update CDX News from scrape"
           git push
