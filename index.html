@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDX News | Sri Lanka Breaking News</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <img src="logo.png" alt="CDX News" class="logo" onerror="this.style.display='none'" />
+        <div class="brand-text">
+          <span class="brand-cdx">CDX</span> <span class="brand-news">NEWS</span>
+          <span class="live-dot"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="lang-switch">
+          <button id="btn-si" class="lang-btn active" onclick="switchLang('si')">සිංහල</button>
+          <button id="btn-en" class="lang-btn" onclick="switchLang('en')">English</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-bar">
+      <h1 id="page-title">ශ්‍රී ලංකාවේ නවතම පුවත්</h1>
+      <p id="page-subtitle">විශ්වාසදායක, වේගවත් පුවත් සේවය — CDX News</p>
+    </section>
+
+    <div id="status" class="status-msg">පුවත් පූරණය වෙමින් පවතී...</div>
+    <section id="news-grid" class="news-grid"></section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> <strong>CDX News</strong> — A CDX Group Venture. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
