@@ -48,7 +48,7 @@ async function fetchLang(lang) {
       const xml = await res.text();
       const items = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
 
-      for (const item of items.slice(0, 20)) {
+      for (const item of items.slice(0, 24)) {
         const title = cleanHtml(extractTag(item, "title"));
         if (!title) continue;
         const key = title.toLowerCase();
@@ -62,22 +62,20 @@ async function fetchLang(lang) {
         articles.push({
           title,
           description: desc
-            ? desc.slice(0, 190) + (desc.length > 190 ? "..." : "")
+            ? desc.slice(0, 200) + (desc.length > 200 ? "..." : "")
             : (lang === "si" ? "වැඩි විස්තර සඳහා ක්ලික් කරන්න." : "Click to read more."),
-          image: "https://placehold.co/600x340/0f172a/22d3ee?text=CDX+NEWS",
+          image: "https://placehold.co/900x420/0f1a2d/22d3ee?text=CDX+NEWS",
           date: Number.isNaN(parsed)
             ? (lang === "si" ? "දැන්" : "Just now")
             : new Date(parsed).toLocaleString(lang === "si" ? "si-LK" : "en-US"),
           timestamp: Number.isNaN(parsed) ? Date.now() : parsed
         });
       }
-    } catch {
-      // continue to next feed
-    }
+    } catch {}
   }
 
   articles.sort((a, b) => b.timestamp - a.timestamp);
-  return articles.slice(0, 24);
+  return articles.slice(0, 28);
 }
 
 for (const lang of ["si", "en"]) {
