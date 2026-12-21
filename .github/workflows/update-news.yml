@@ -1,4 +1,4 @@
-name: Scrape Hiru News to CDX JSON
+name: Scrape Esana & Auto-Match Images
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  scrape-news:
+  update-news:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -26,19 +26,16 @@ jobs:
           npm install playwright
           npx playwright install --with-deps chromium
 
-      - name: Scrape Hiru News
+      - name: Scrape Esana & Fetch Clean Images
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: node scripts/fetch-news.mjs
 
-      - name: Clean or Brand News Images
-        env:
-          WATERMARK_API_URL: ${{ secrets.WATERMARK_API_URL }}
-          WATERMARK_API_KEY: ${{ secrets.WATERMARK_API_KEY }}
-        run: node scripts/clean-images.mjs
-
-      - name: Commit & Push updated JSON and Assets
+      - name: Commit & Push
         run: |
           git config user.name "cdx-news-bot"
           git config user.email "bot@cdx-news.local"
-          git add news-si.json news-en.json assets/news
-          git diff --staged --quiet || git commit -m "chore: update CDX News feeds and clean assets"
+          git add news-si.json assets/news
+          git diff --staged --quiet || git commit -m "chore: update CDX News from Esana with matched images"
           git push
