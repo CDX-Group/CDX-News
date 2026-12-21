@@ -1,4 +1,4 @@
-const API_URL = "https://cdx-news-api.chamoddeshan52.workers.dev/";
+const API_URL = "https://cdx-news-api.chamoddeshan52.workers.dev";
 let currentLang = "si";
 
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -28,10 +28,27 @@ async function loadNews() {
   status.textContent = currentLang === "si" ? "පුවත් පූරණය වෙමින් පවතී..." : "Loading latest news...";
 
   try {
-    const res = await fetch(`${API_URL}?lang=${currentLang}`);
-    const news = await res.json();
+    let news = [];
 
-    if (!news || news.length === 0) {
+    try {
+      const res = await fetch(`${API_URL}?lang=${currentLang}`);
+      if (res.ok) {
+        const data = await res.json();
+        news = Array.isArray(data) ? data : (data.articles || []);
+      }
+    } catch {
+      // fallback below
+    }
+
+    if (news.length === 0) {
+      const localRes = await fetch(`./news-${currentLang}.json?t=${Date.now()}`);
+      if (localRes.ok) {
+        const localData = await localRes.json();
+        news = localData.articles || [];
+      }
+    }
+
+    if (news.length === 0) {
       status.textContent = currentLang === "si" ? "දැනට පුවත් ලබාගත නොහැක." : "No news available right now.";
       return;
     }
@@ -40,21 +57,26 @@ async function loadNews() {
 
     grid.innerHTML = news.map(item => `
       <article class="card">
-        <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" />
+        <img
+          src="${escapeAttr(item.image)}"
+          alt="${escapeAttr(item.title)}"
+          loading="lazy"
+          onerror="this.src='https://placehold.co/600x340/0f172a/22d3ee?text=CDX+NEWS'"
+        />
         <div class="card-body">
           <div class="card-meta">
             <span class="badge">CDX News</span>
-            <span class="date">${escapeHtml(item.date)}</span>
+            <span class="date">${escapeHtml(item.date || "")}</span>
           </div>
-          <h2 class="card-title">${escapeHtml(item.title)}</h2>
-          <p class="card-desc">${escapeHtml(item.description)}</p>
+          <h2 class="card-title">${escapeHtml(item.title || "")}</h2>
+          <p class="card-desc">${escapeHtml(item.description || "")}</p>
         </div>
       </article>
     `).join("");
   } catch (err) {
     status.textContent = currentLang === "si"
-      ? "පුවත් ලබාගැනීමේදී දෝෂයක් ඇතිවිය. කරුණාකර API_URL එක පරීක්ෂා කරන්න."
-      : "Failed to load news. Please check your API_URL.";
+      ? `පුවත් ලබාගැනීමේදී දෝෂයක් ඇතිවිය (${err.message}).`
+      : `Failed to load news (${err.message}).`;
   }
 }
 
@@ -62,6 +84,10 @@ function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
+}
+
+function escapeAttr(text) {
+  return String(text || "").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 loadNews();
