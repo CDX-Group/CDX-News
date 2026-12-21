@@ -1,4 +1,4 @@
-const API_URL = "https://cdx-news-api.YOUR-SUBDOMAIN.workers.dev";
+const API_URL = "https://cdx-https://cdx-news-api.chamoddeshan52.workers.dev/";
 let currentLang = "si";
 
 document.getElementById("year").textContent = new Date().getFullYear();
