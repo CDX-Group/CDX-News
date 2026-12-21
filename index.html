@@ -6,42 +6,95 @@
   <title>CDX News | Sri Lanka Breaking News</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <div class="brand">
-        <img src="logo.png" alt="CDX News" class="logo" onerror="this.style.display='none'" />
-        <div class="brand-text">
-          <span class="brand-cdx">CDX</span> <span class="brand-news">NEWS</span>
-          <span class="live-dot"></span>
+  <!-- Top Bar: Logo + Breaking Ticker + Socials -->
+  <header class="top-header">
+    <div class="container header-inner">
+      <a href="#" class="brand-box">
+        <img src="logo.png" alt="CDX News" class="brand-logo" onerror="this.style.display='none'" />
+        <div class="brand-badge">
+          <span class="brand-cdx">CDX</span>
+          <span class="brand-news">NEWS</span>
         </div>
+      </a>
+
+      <div class="ticker-wrap">
+        <span class="ticker-label">LIVE</span>
+        <div id="ticker-text" class="ticker-text">ශ්‍රී ලංකාවේ නවතම පුවත් — CDX News Network</div>
       </div>
 
-      <div class="controls">
-        <div class="lang-switch">
-          <button id="btn-si" class="lang-btn active" onclick="switchLang('si')">සිංහල</button>
-          <button id="btn-en" class="lang-btn" onclick="switchLang('en')">English</button>
-        </div>
+      <div class="header-actions">
+        <span class="live-pill"><span class="dot"></span> WATCH LIVE</span>
       </div>
     </div>
+
+    <!-- Sub Navigation Bar -->
+    <nav class="sub-nav">
+      <div class="container sub-nav-inner">
+        <div class="nav-links">
+          <button class="nav-btn active" onclick="filterCat('all', this)" id="nav-all">Home</button>
+          <button class="nav-btn" onclick="filterCat('local', this)" id="nav-local">Local</button>
+          <button class="nav-btn" onclick="filterCat('world', this)" id="nav-world">World</button>
+          <button class="nav-btn" onclick="filterCat('business', this)" id="nav-business">Business</button>
+          <button class="nav-btn" onclick="filterCat('sports', this)" id="nav-sports">Sports</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="lang-switch">
+            <button id="btn-si" class="lang-btn active" onclick="switchLang('si')">Sinhala</button>
+            <button id="btn-en" class="lang-btn" onclick="switchLang('en')">English</button>
+          </div>
+          <input
+            id="search-input"
+            class="search-box"
+            type="search"
+            placeholder="Search..."
+            oninput="renderNews()"
+          />
+        </div>
+      </div>
+    </nav>
   </header>
 
-  <main class="container">
-    <section class="hero-bar">
-      <h1 id="page-title">ශ්‍රී ලංකාවේ නවතම පුවත්</h1>
-      <p id="page-subtitle">විශ්වාසදායක, වේගවත් පුවත් සේවය — CDX News</p>
+  <main class="container main-layout">
+    <!-- Left Column: Top Story + Grid -->
+    <section class="primary-col">
+      <div class="section-bar">
+        <span class="section-tag" id="top-story-label">Top Story</span>
+      </div>
+      <div id="top-story" class="top-story-card"></div>
+
+      <div class="section-bar mt-24">
+        <span class="section-tag" id="latest-label">Latest Updates</span>
+      </div>
+      <div id="status" class="status-msg">පුවත් පූරණය වෙමින් පවතී...</div>
+      <div id="news-grid" class="news-grid"></div>
     </section>
 
-    <div id="status" class="status-msg">පුවත් පූරණය වෙමින් පවතී...</div>
-    <section id="news-grid" class="news-grid"></section>
+    <!-- Right Column: Highlights / Trending Panel (Hiru-style sidebar) -->
+    <aside class="sidebar-col">
+      <div class="panel">
+        <div class="panel-header" id="side-title">CDX Highlights</div>
+        <div id="side-list" class="side-list"></div>
+      </div>
+
+      <div class="panel promo-panel">
+        <img src="logo.png" alt="CDX Group" class="promo-logo" onerror="this.style.display='none'" />
+        <h3>CDX Group Network</h3>
+        <p id="promo-desc">Digital, Media & Ventures under one roof.</p>
+      </div>
+    </aside>
   </main>
 
   <footer class="footer">
-    <div class="container">
-      <p>&copy; <span id="year"></span> <strong>CDX News</strong> — A CDX Group Venture. All Rights Reserved.</p>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="logo.png" alt="CDX News" class="footer-logo" onerror="this.style.display='none'" />
+        <span>&copy; <span id="year"></span> <strong>CDX News</strong> — A CDX Group Venture.</span>
+      </div>
     </div>
   </footer>
 
